@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Desktop notifications",
+    "description": "Shows a browser notification when a session finishes or needs your answer, including while the DSH tab is in the background. Enable it in Settings > General > Desktop notifications; the browser asks for notification permission on first use. Notifications require an open DSH tab. Finished-session notifications include the workspace folder and a summary of the last assistant message."
+  }
+}
