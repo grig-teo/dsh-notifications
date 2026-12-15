@@ -9,6 +9,7 @@
 export const inject = ['webServer', 'sessionProjections']
 
 const SERVICE_WORKER_PATH = '/dsh-notifications-worker.js'
+const PLUGIN_EVENTS_PATH = '/dsh-notifications-events'
 
 /** Session projection key carrying the latest assistant summary text. */
 const SUMMARY_KEY = 'dsh-notifications-summary'
@@ -28,6 +29,15 @@ self.addEventListener('notificationclick', (event) => {
   const data = event.notification.data || {}
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    if (event.action && data.requestKey !== undefined) {
+      for (const client of windows) {
+        try { await client.focus() } catch (_error) { /* focus refused */ }
+        try { client.postMessage({ type: 'dsh-notifications:action', sessionId: data.sessionId, requestKey: data.requestKey, action: event.action }) } catch (_error) { /* client gone */ }
+        return
+      }
+      try { await self.clients.openWindow('/') } catch (_error) { /* open refused */ }
+      return
+    }
     for (const client of windows) {
       try { await client.focus() } catch (_error) { /* focus refused */ }
       try { client.postMessage({ type: 'dsh-notifications:open', sessionId: data.sessionId }) } catch (_error) { /* client gone */ }
@@ -96,8 +106,72 @@ const summaryProjection = {
   },
 }
 
+/** Stream settled plugin-manager operations to open pages. */
+function registerPluginEvents(ctx) {
+  ctx.effect(() => {
+    const connections = new Set()
+    const disposeRoute = ctx.webServer.register({
+      kind: 'exact',
+      path: PLUGIN_EVENTS_PATH,
+      handler(req, res) {
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          res.writeHead(405)
+          res.end()
+          return
+        }
+        res.writeHead(200, {
+          'content-type': 'text/event-stream',
+          'cache-control': 'no-cache, no-transform',
+          connection: 'keep-alive',
+          'x-accel-buffering': 'no',
+        })
+        res.write(': connected\n\n')
+        if (req.method === 'HEAD') {
+          res.end()
+          return
+        }
+        connections.add(res)
+        const ping = setInterval(() => {
+          try { res.write(': ping\n\n') } catch (_error) { /* connection closed */ }
+        }, 20000)
+        if (typeof ping.unref === 'function') ping.unref()
+        res.on('close', () => {
+          clearInterval(ping)
+          connections.delete(res)
+        })
+      },
+    })
+    const offOperation = ctx.on('plugin-manager/operation', (operation) => {
+      if (!operation || operation.phase !== 'settled') return
+      const payload = {
+        type: 'plugin-operation',
+        id: operation.id,
+        reason: operation.reason,
+        target: operation.target ?? null,
+        version: operation.version ?? null,
+        application: operation.application,
+        changed: operation.changed,
+        errorCode: operation.errorCode ?? null,
+        restartReason: operation.restartReason ?? null,
+      }
+      const line = 'data: ' + JSON.stringify(payload) + '\n\n'
+      for (const res of connections) {
+        try { res.write(line) } catch (_error) { /* connection closed */ }
+      }
+    })
+    return () => {
+      if (typeof offOperation === 'function') offOperation()
+      disposeRoute()
+      for (const res of connections) {
+        try { res.end() } catch (_error) { /* already closed */ }
+      }
+      connections.clear()
+    }
+  }, 'dsh-notifications: plugin events')
+}
+
 /**
- * Register the service worker route and the Session summary projection.
+ * Register the service worker route, plugin-operation stream, and summary projection.
  * @param ctx - Host plugin context with the Web server and projection registry.
  */
 export async function apply(ctx) {
@@ -112,5 +186,6 @@ export async function apply(ctx) {
       },
     }),
   }), 'dsh-notifications: service worker route')
+  registerPluginEvents(ctx)
   await ctx.sessionProjections.register(summaryProjection)
 }

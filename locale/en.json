@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Desktop notifications",
-    "description": "Shows a browser notification when a session finishes or needs your answer, including while the DSH tab is in the background. Enable it in Settings > General > Desktop notifications; the browser asks for notification permission on first use. Notifications require an open DSH tab. Finished-session notifications include the workspace folder and a summary of the last assistant message."
+    "description": "Shows a browser notification when a session finishes or needs your answer, including while the DSH tab is in the background. Enable it in Settings > General > Desktop notifications; the browser asks for notification permission on first use. Notifications require an open DSH tab. Finished-session notifications include the workspace folder and a summary of the last assistant message. Event categories include finished sessions, waiting for action, errors, scheduled tasks, background jobs, subagents, plugin operations, and long-running reminders; approval notifications can offer Allow once / Reject actions. More settings adds sound, quiet hours, and the reminder interval."
   }
 }
