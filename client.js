@@ -36,6 +36,7 @@ window.__ModuleLoader__.load({
         session: 'DSH session',
         finished: 'Session finished',
         approval: 'Approval needed',
+        approvalTool: 'Approval needed: {tool}',
         question: 'Waiting for your answer',
         planReview: 'Plan ready for review',
         workspace: 'Workspace: {folder}',
@@ -51,6 +52,7 @@ window.__ModuleLoader__.load({
         session: 'DSH 会话',
         finished: '会话已结束',
         approval: '需要审批',
+        approvalTool: '需要审批：{tool}',
         question: '等待你的回答',
         planReview: '计划待审核',
         workspace: '工作区：{folder}',
@@ -66,6 +68,7 @@ window.__ModuleLoader__.load({
         session: 'Сессия DSH',
         finished: 'Сессия завершена',
         approval: 'Требуется подтверждение',
+        approvalTool: 'Требуется подтверждение: {tool}',
         question: 'Агент ждёт вашего ответа',
         planReview: 'План готов к проверке',
         workspace: 'Папка: {folder}',
@@ -286,7 +289,18 @@ window.__ModuleLoader__.load({
       return readSummary(ctx, sessionId)
     }
 
-    async function notificationBody(ctx, sessionId, bodyKey, kind, t) {
+    function trimDetail(value) {
+      const text = String(value || '').replace(/\s+/g, ' ').trim()
+      if (text === '') return ''
+      return text.length > 180 ? text.slice(0, 179).trimEnd() + '…' : text
+    }
+
+    function approvalReason(ctx, interaction) {
+      if (!interaction || interaction.displayReason === undefined) return ''
+      try { return trimDetail(ctx.locale.resolveText(interaction.displayReason)) } catch (_error) { return '' }
+    }
+
+    async function notificationBody(ctx, sessionId, bodyKey, kind, t, interaction) {
       const row = sessionRow(ctx, sessionId)
       const folder = folderName(row && row.cwd)
       const lines = []
@@ -294,6 +308,10 @@ window.__ModuleLoader__.load({
         let summary = readSummary(ctx, sessionId)
         if (summary === '') summary = await refreshSummary(ctx, sessionId)
         lines.push(summary === '' ? t('finished') : summary)
+      } else if (interaction && interaction.kind === 'approval' && interaction.toolName) {
+        lines.push(t('approvalTool', { tool: String(interaction.toolName) }))
+        const reason = approvalReason(ctx, interaction)
+        if (reason !== '') lines.push(reason)
       } else {
         lines.push(t(bodyKey))
       }
@@ -301,7 +319,7 @@ window.__ModuleLoader__.load({
       return lines.join('\n')
     }
 
-    function showNotification(ctx, sessionId, bodyKey, kind, sticky) {
+    function showNotification(ctx, sessionId, bodyKey, kind, sticky, interaction) {
       if (!enabled()) return
       const slot = kind === 'done' ? 'done' : 'input'
       const tag = tagFor(sessionId, slot)
@@ -316,7 +334,7 @@ window.__ModuleLoader__.load({
       let title = row && row.displayTitle ? String(row.displayTitle) : ''
       if (!title) title = t('session')
       void (async () => {
-        const body = await notificationBody(ctx, sessionId, bodyKey, kind, t)
+        const body = await notificationBody(ctx, sessionId, bodyKey, kind, t, interaction)
         if (notificationTokens.get(key) !== token) return
         const handle = await present(ctx, title, {
           body,
@@ -396,11 +414,13 @@ window.__ModuleLoader__.load({
               showNotification(ctx, sessionId, 'finished', 'done', false)
             }
             if (status.running === true && before.running === false) closeLive(sessionId, 'done')
-            if (pending && (!wasPending || String(pending.key) !== String(wasPending.key)) && shouldNotify(ctx, sessionId)) {
+            if (pending && (!wasPending || String(pending.key) !== String(wasPending.key))) {
+              // Waiting for the user is actionable even when the approval card
+              // is on screen: always raise it, not only for a hidden tab.
               const bodyKey = pending.kind === 'approval'
                 ? 'approval'
                 : pending.kind === 'plan-review' ? 'planReview' : 'question'
-              showNotification(ctx, sessionId, bodyKey, 'input', true)
+              showNotification(ctx, sessionId, bodyKey, 'input', true, pending)
             }
           }
           for (const sessionId of previous.keys()) {
