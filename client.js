@@ -22,6 +22,7 @@ window.__ModuleLoader__.load({
     const SERVICE_WORKER_PATH = '/dsh-notifications-worker.js'
     const SUMMARY_KEY = 'dsh-notifications-summary'
     const PLUGIN_EVENTS_PATH = '/dsh-notifications-events'
+    const CLIENT_ID_KEY = 'dsh.notifications.client-id'
 
     const CATEGORY_KEYS = ['finished', 'waiting', 'errors', 'schedule', 'jobs', 'subagents', 'plugins', 'longRunning']
     const CATEGORY_LABELS = {
@@ -428,6 +429,25 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
 
     function storageSet(on) {
       try { window.localStorage.setItem(STORAGE_KEY, on ? '1' : '0') } catch (_error) { /* storage unavailable */ }
+    }
+
+    let fallbackClientId = ''
+
+    function randomClientId() {
+      try {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+      } catch (_error) { /* random UUID unavailable */ }
+      return 'dsh-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12)
+    }
+
+    function getClientId() {
+      try {
+        const existing = window.localStorage.getItem(CLIENT_ID_KEY)
+        if (existing !== null && existing !== '') return existing
+      } catch (_error) { /* storage unavailable */ }
+      if (fallbackClientId === '') fallbackClientId = randomClientId()
+      try { window.localStorage.setItem(CLIENT_ID_KEY, fallbackClientId) } catch (_error) { /* storage unavailable */ }
+      return fallbackClientId
     }
 
     function permission() {
@@ -950,7 +970,7 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
       if (typeof EventSource === 'undefined') return
       ctx.effect(() => {
         let source
-        try { source = new EventSource(PLUGIN_EVENTS_PATH) } catch (_error) { return }
+        try { source = new EventSource(PLUGIN_EVENTS_PATH + '?clientId=' + encodeURIComponent(getClientId())) } catch (_error) { return }
         const onMessage = (event) => {
           let data
           try { data = JSON.parse(event.data) } catch (_error) { return }
@@ -1238,6 +1258,7 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
             subscription: subscription.toJSON(),
+            clientId: getClientId(),
             prefs: pushPrefs(ctx, pushEnabledOverride),
           }),
         })

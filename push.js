@@ -17,6 +17,42 @@ const VAPID_SUBJECT = 'https://github.com/grig-teo/dsh-notifications'
 const PUSH_TTL_SECONDS = 3600
 const CATEGORY_KEYS = ['finished', 'waiting', 'errors', 'schedule', 'jobs', 'subagents', 'plugins', 'longRunning']
 
+/**
+ * Live DSH page connections per browser identity. The existing plugin-event
+ * EventSource is one long-lived connection per page, so it doubles as a
+ * presence signal: a push must not be sent to a browser that already has a
+ * page open, or the browser will treat the suppressed message as an unhandled
+ * push.
+ */
+const livePages = new Map()
+
+/** Add one live page connection for a browser identity. */
+export function addLivePage(clientId, connection) {
+  if (typeof clientId !== 'string' || clientId === '') return
+  let connections = livePages.get(clientId)
+  if (connections === undefined) {
+    connections = new Set()
+    livePages.set(clientId, connections)
+  }
+  connections.add(connection)
+}
+
+/** Remove one live page connection; drop the browser identity when none remain. */
+export function removeLivePage(clientId, connection) {
+  if (typeof clientId !== 'string' || clientId === '') return
+  const connections = livePages.get(clientId)
+  if (connections === undefined) return
+  connections.delete(connection)
+  if (connections.size === 0) livePages.delete(clientId)
+}
+
+/** Whether this browser currently has any open DSH page connected. */
+export function hasLivePage(clientId) {
+  if (typeof clientId !== 'string' || clientId === '') return false
+  const connections = livePages.get(clientId)
+  return connections !== undefined && connections.size > 0
+}
+
 const MESSAGES = {
   en: {
     session: 'DSH session',
@@ -45,8 +81,8 @@ const MESSAGES = {
     pluginOverridden: 'Overridden',
     pluginCancelled: 'Cancelled',
     pluginOperationFailed: 'Plugin operation failed',
-    pushTestTitle: 'Background push',
-    pushTestBody: 'Background push is working.',
+    pushTestTitle: 'Background push test',
+    pushTestBody: 'This test appears even while DSH is open. Real background pushes arrive only when no DSH page is connected.',
   },
   zh: {
     session: 'DSH 会话',
@@ -75,8 +111,8 @@ const MESSAGES = {
     pluginOverridden: '被覆盖',
     pluginCancelled: '已取消',
     pluginOperationFailed: '插件操作失败',
-    pushTestTitle: '后台推送',
-    pushTestBody: '后台推送工作正常。',
+    pushTestTitle: '后台推送测试',
+    pushTestBody: '即使 DSH 已打开，此测试也会显示。真正的后台推送只会在没有连接 DSH 页面时出现。',
   },
   ru: {
     session: 'Сессия DSH',
@@ -105,8 +141,8 @@ const MESSAGES = {
     pluginOverridden: 'Перекрыто',
     pluginCancelled: 'Отменено',
     pluginOperationFailed: 'Операция с плагином не удалась',
-    pushTestTitle: 'Фоновый push',
-    pushTestBody: 'Фоновый push работает.',
+    pushTestTitle: 'Проверка фонового push',
+    pushTestBody: 'Этот тест появляется, даже если DSH открыт. Настоящие фоновые push-уведомления приходят только тогда, когда ни одна страница DSH не подключена.',
   },
 }
 
@@ -225,6 +261,7 @@ function storefrontSubscription(raw) {
     endpoint,
     expirationTime: typeof subscription.expirationTime === 'number' ? subscription.expirationTime : null,
     keys: { auth: keys.auth, p256dh: keys.p256dh },
+    clientId: typeof raw.clientId === 'string' ? raw.clientId.slice(0, 128) : '',
     prefs: sanitizePrefs(raw.prefs),
   }
 }
@@ -339,6 +376,11 @@ export async function setupPush(ctx, summaryHandle) {
   function pushPayload(category, build, { accept, onDelivered } = {}) {
     if (state === null || state.subscriptions.length === 0) return Promise.resolve()
     const targets = state.subscriptions.filter((subscription) => {
+      // A subscription without a browser identity predates presence tracking and
+      // cannot be checked for an open page. Skip it rather than risk a hidden
+      // push, which Chrome turns into its generic background-update notice.
+      if (!subscription.clientId) return false
+      if (hasLivePage(subscription.clientId)) return false
       if (!allowsCategory(subscription, category)) return false
       if (accept && !accept(subscription)) return false
       return true
@@ -383,7 +425,10 @@ export async function setupPush(ctx, summaryHandle) {
             return true
           }).catch(() => {})
         } else {
-          console.warn('[dsh-notifications] push delivery failed', status ?? '', error instanceof Error ? error.message : '')
+          const detail = error && typeof error === 'object' && error.body !== undefined
+            ? String(error.body).slice(0, 300)
+            : ''
+          console.warn('[dsh-notifications] push delivery failed', status ?? '', error instanceof Error ? error.message : '', detail)
         }
       }
     }))
@@ -430,7 +475,7 @@ export async function setupPush(ctx, summaryHandle) {
       if (oldEndpoint === '') return jsonResponse({ error: 'invalid-endpoint' }, 400)
       const old = state.subscriptions.find(entry => entry.endpoint === oldEndpoint)
       if (old === undefined) return jsonResponse({ error: 'unknown-subscription' }, 404)
-      const renewed = storefrontSubscription({ subscription: body.subscription, prefs: old.prefs })
+      const renewed = storefrontSubscription({ subscription: body.subscription, prefs: old.prefs, clientId: old.clientId })
       if (renewed === null) return jsonResponse({ error: 'invalid-subscription' }, 400)
       await updateSubscriptions((subscriptions) => {
         if (!subscriptions.some(entry => entry.endpoint === oldEndpoint)) return false
@@ -500,7 +545,12 @@ export async function setupPush(ctx, summaryHandle) {
           },
         )
       } catch (error) {
-        return jsonResponse({ error: 'push-failed', status: error ? (error.statusCode ?? error.status ?? null) : null }, 502)
+        const status = error ? (error.statusCode ?? error.status ?? null) : null
+        const detail = error && typeof error === 'object' && error.body !== undefined
+          ? String(error.body).slice(0, 300)
+          : ''
+        console.warn('[dsh-notifications] test push failed', status ?? '', detail)
+        return jsonResponse({ error: 'push-failed', status }, 502)
       }
       return jsonResponse({ ok: true })
     },

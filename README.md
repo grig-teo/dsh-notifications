@@ -12,8 +12,8 @@ There are two delivery paths:
 - **Background push** is opt-in per browser. Once enabled in **More settings**,
   the Host itself delivers notifications through Web Push, so the DSH tab and
   even the browser can be closed. The DSH Host must stay running. A DSH tab
-  that is still open keeps handling its own notifications; the service worker
-  suppresses a background push while any DSH window exists in that browser.
+  that is still open keeps handling its own notifications; the Host does not
+  send a background push to a browser whose DSH page is still connected.
 
 ## Events
 
@@ -67,6 +67,11 @@ delivered even if a DSH tab is open, so it also verifies the Host-to-browser
 path without closing DSH. Opening **More settings** checks that the Host push
 endpoints are available; when the plugin lacks its dependency or the Host is not
 running, the push control is disabled with an explanation.
+
+After upgrading from a build without presence tracking, reload the DSH page
+once. The page then registers its browser identity with its push subscription;
+until it does, the Host skips regular background pushes for that subscription
+to avoid showing a hidden push. An explicit test push still tries to deliver.
 
 The push switch cannot be turned on while **Desktop notifications** is off. An
 already-enabled subscription stays configured but is muted; the settings row
@@ -125,9 +130,16 @@ preferences. When no DSH window is open in that browser:
 - waiting-for-action notifications use `requireInteraction`;
 - sound-off subscriptions are delivered silently.
 
-The service worker receives the encrypted push payload, decrypts it in the
-browser, and calls `showNotification` only when no DSH window is present. The
-service worker also reports browser push-subscription renewals to the Host
+The page's long-lived plugin-event stream doubles as browser presence. The Host
+skips regular pushes while that browser has a connected DSH page, so in-page
+notifications handle the event and no second notification is produced. The
+service worker always renders any push it receives as the detailed payload;
+this deliberately avoids Chrome's generic "This site has been updated in the
+background" fallback for a push whose handler shows nothing. If the presence
+stream is disconnected while a tab is open, a push can still appear; it still
+carries the full event details.
+
+The service worker also reports browser push-subscription renewals to the Host
 (`push.renew`), preserving the old subscription's preferences; the page
 refreshes the subscription again whenever it regains focus. Clicking a
 background notification without any open DSH window in that browser navigates

@@ -1,4 +1,4 @@
-import { setupPush } from './push.js'
+import { setupPush, addLivePage, removeLivePage } from './push.js'
 
 /**
  * Host half of the notifications bundle.
@@ -26,6 +26,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim())
 })
 
+// Every push renders its detailed payload. Showing nothing makes Chrome substitute
+// its generic "site updated in the background" notice; the Host skips regular
+// pushes while this browser has a connected DSH page, so in-page alerts win.
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     let payload = {}
@@ -33,8 +36,6 @@ self.addEventListener('push', (event) => {
       const parsed = event.data ? event.data.json() : {}
       payload = parsed && typeof parsed === 'object' ? parsed : {}
     } catch (_error) { /* malformed payload */ }
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-    if (windows.length > 0 && payload.force !== true) return
     const title = typeof payload.title === 'string' && payload.title !== '' ? payload.title : 'DSH'
     const options = {
       body: typeof payload.body === 'string' ? payload.body : '',
@@ -171,6 +172,7 @@ const summaryProjection = {
 function registerPluginEvents(ctx) {
   ctx.effect(() => {
     const connections = new Set()
+    const presenceClients = new Map()
     const disposeRoute = ctx.webServer.register({
       kind: 'exact',
       path: PLUGIN_EVENTS_PATH,
@@ -180,6 +182,10 @@ function registerPluginEvents(ctx) {
           res.end()
           return
         }
+        let clientId = ''
+        try {
+          clientId = new URL(req.url ?? '/', 'http://localhost').searchParams.get('clientId')?.slice(0, 128) ?? ''
+        } catch (_error) { /* malformed URL */ }
         res.writeHead(200, {
           'content-type': 'text/event-stream',
           'cache-control': 'no-cache, no-transform',
@@ -192,6 +198,10 @@ function registerPluginEvents(ctx) {
           return
         }
         connections.add(res)
+        if (clientId !== '') {
+          addLivePage(clientId, res)
+          presenceClients.set(res, clientId)
+        }
         const ping = setInterval(() => {
           try { res.write(': ping\n\n') } catch (_error) { /* connection closed */ }
         }, 20000)
@@ -199,6 +209,11 @@ function registerPluginEvents(ctx) {
         res.on('close', () => {
           clearInterval(ping)
           connections.delete(res)
+          const presenceClient = presenceClients.get(res)
+          if (presenceClient !== undefined) {
+            removeLivePage(presenceClient, res)
+            presenceClients.delete(res)
+          }
         })
       },
     })
@@ -223,6 +238,8 @@ function registerPluginEvents(ctx) {
     return () => {
       if (typeof offOperation === 'function') offOperation()
       disposeRoute()
+      for (const [res, clientId] of presenceClients) removeLivePage(clientId, res)
+      presenceClients.clear()
       for (const res of connections) {
         try { res.end() } catch (_error) { /* already closed */ }
       }
