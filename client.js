@@ -38,7 +38,7 @@ window.__ModuleLoader__.load({
     const DICTS = {
       en: {
         title: 'Desktop notifications',
-        description: 'Notify about finished sessions, waiting for action, errors, scheduled tasks, jobs, subagents, plugins, and long-running work. The DSH tab must stay open; your browser asks for permission when you turn this on.',
+        description: 'Notify about finished sessions, waiting for action, errors, scheduled tasks, jobs, subagents, plugins, and long-running work. In-page alerts need the DSH tab open; optional background push in More settings can alert you after the tab is closed. Your browser asks for permission when you turn this on.',
         blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then try again.',
         notGranted: 'Notification permission was not granted. Allow notifications for this site to turn this on.',
         unsupported: 'This browser does not support notifications.',
@@ -95,12 +95,26 @@ window.__ModuleLoader__.load({
         quietActive: 'Quiet hours: {start}–{end}',
         quietInvalid: 'Start and end must differ.',
         longRunningNote: 'First reminder after N minutes, then every N minutes while the session keeps running; 0 or blank disables them.',
-        deliveryNote: 'Waiting-for-action, error, and scheduled-task alerts appear even while DSH is focused. Finished sessions also notify when another session is open; jobs, subagents, plugins, and long-running reminders notify only while DSH is hidden or unfocused.',
+        deliveryNote: 'In-page: Waiting-for-action, error, and scheduled-task alerts appear even while DSH is focused. Finished sessions also notify when another session is open; jobs, subagents, plugins, and long-running reminders notify only while DSH is hidden or unfocused.',
         testFailed: 'Could not show the test notification. Check your browser notification settings and try again.',
+        pushTitle: 'Push when DSH is closed',
+        pushGroup: 'Background push',
+        pushNote: 'Sends alerts in this browser through the push service when no DSH window is open. Requires HTTPS and browser push support; muted while desktop notifications are off. Open DSH to answer approvals.',
+        pushUnsupported: 'This browser or page cannot use background push. It requires HTTPS and browser push support.',
+        pushFailed: 'Could not enable background push. Try again.',
+        pushHostUnavailable: 'Background push is not available on this Host. Make sure the plugin is installed with its dependencies and the Host is running, then reload it.',
+        pushStatusOn: 'Background push: on for this browser',
+        pushStatusMuted: 'Background push: muted — desktop notifications are off',
+        pushStatusBlocked: 'Background push: muted — notifications are blocked for this site',
+        testPush: 'Send a test push',
+        pushTestHint: 'The test push appears even while this tab is open.',
+        pushSent: 'Test push sent. If it does not appear, check notification permissions for this site.',
+        pushTestFailed: 'Could not send a test push. If it keeps failing, turn background push off and on again.',
+        pushTestUnknown: 'This browser is not registered for background push. Turn it off and on again, then retry the test.',
       },
       zh: {
         title: '桌面通知',
-        description: '会话完成、等待操作、错误、定时任务、后台任务、子代理、插件和长时间运行时通知。DSH 标签页必须保持打开；开启时浏览器会请求通知权限。',
+        description: '会话完成、等待操作、错误、定时任务、后台任务、子代理、插件和长时间运行时通知。页面内通知需要 DSH 标签页保持打开；可在“更多设置”中开启可选的后台推送，在标签页关闭后继续提醒。开启时浏览器会请求通知权限。',
         blocked: '此站点已被禁止发送通知。请在浏览器设置中允许通知后重试。',
         notGranted: '未获得通知权限。请允许此站点发送通知后再开启。',
         unsupported: '此浏览器不支持通知。',
@@ -157,12 +171,26 @@ window.__ModuleLoader__.load({
         quietActive: '免打扰时段：{start}–{end}',
         quietInvalid: '开始和结束时间不能相同。',
         longRunningNote: '首次在 N 分钟后提醒，之后会话持续运行时每隔 N 分钟重复提醒；0 或留空表示关闭。',
-        deliveryNote: '等待操作、错误和定时任务在 DSH 聚焦时也会通知。会话完成在查看其他会话时也会通知；后台任务、子代理、插件和长时间运行提醒仅在 DSH 标签页隐藏或未聚焦时通知。',
+        deliveryNote: '页面内：等待操作、错误和定时任务在 DSH 聚焦时也会通知。会话完成在查看其他会话时也会通知；后台任务、子代理、插件和长时间运行提醒仅在 DSH 标签页隐藏或未聚焦时通知。',
         testFailed: '无法显示测试通知。请检查浏览器通知设置后重试。',
+        pushTitle: 'DSH 关闭时推送',
+        pushGroup: '后台推送',
+        pushNote: '当此浏览器中没有打开的 DSH 窗口时，通过推送服务发送通知。需要 HTTPS 和浏览器推送支持；桌面通知关闭时保持静音。收到需要审批的推送后，请打开 DSH 处理。',
+        pushUnsupported: '此浏览器或页面无法使用后台推送。需要 HTTPS 和浏览器推送支持。',
+        pushFailed: '无法启用后台推送。请重试。',
+        pushHostUnavailable: '此 DSH Host 不支持后台推送。请确保插件及其依赖已安装、Host 正在运行，然后重新加载。',
+        pushStatusOn: '后台推送：已为此浏览器开启',
+        pushStatusMuted: '后台推送：已静音 — 桌面通知已关闭',
+        pushStatusBlocked: '后台推送：已静音 — 此站点的通知已被阻止',
+        testPush: '发送测试推送',
+        pushTestHint: '即使此标签页打开，测试推送也会显示。',
+        pushSent: '测试推送已发送。如果未显示，请检查此站点的通知权限。',
+        pushTestFailed: '无法发送测试推送。如果一直失败，请关闭并重新开启后台推送。',
+        pushTestUnknown: '此浏览器尚未注册后台推送。请关闭并重新开启后台推送，然后重试测试。',
       },
       ru: {
         title: 'Уведомления на рабочем столе',
-        description: 'Уведомлять о завершённых сессиях, ожидании действия, ошибках, задачах по расписанию, фоновых заданиях, субагентах, плагинах и долгих сессиях. Вкладка DSH должна оставаться открытой; при включении браузер запросит разрешение.',
+        description: 'Уведомлять о завершённых сессиях, ожидании действия, ошибках, задачах по расписанию, фоновых заданиях, субагентах, плагинах и долгих сессиях. Уведомления на странице требуют открытой вкладки DSH; дополнительный фоновый push в дополнительных настройках может присылать оповещения после её закрытия. При включении браузер запросит разрешение.',
         blocked: 'Уведомления заблокированы для этого сайта. Разрешите их в настройках браузера и попробуйте снова.',
         notGranted: 'Разрешение на уведомления не выдано. Разрешите уведомления для этого сайта, чтобы включить их.',
         unsupported: 'Этот браузер не поддерживает уведомления.',
@@ -219,8 +247,22 @@ window.__ModuleLoader__.load({
         quietActive: 'Тихие часы: {start}–{end}',
         quietInvalid: 'Начало и конец должны отличаться.',
         longRunningNote: 'Первое напоминание через N минут, затем каждые N минут, пока сессия выполняется; 0 или пусто — отключить.',
-        deliveryNote: 'Ожидание действия, ошибки и задачи по расписанию приходят даже в активном DSH. Завершённые сессии также приходят, когда открыта другая сессия; фоновые задания, субагенты, плагины и долгие сессии — только когда вкладка скрыта или не в фокусе.',
+        deliveryNote: 'На странице: ожидание действия, ошибки и задачи по расписанию приходят даже в активном DSH. Завершённые сессии также приходят, когда открыта другая сессия; фоновые задания, субагенты, плагины и долгие сессии — только когда вкладка скрыта или не в фокусе.',
         testFailed: 'Не удалось показать тестовое уведомление. Проверьте настройки уведомлений в браузере и попробуйте снова.',
+        pushTitle: 'Push при закрытом DSH',
+        pushGroup: 'Фоновый push',
+        pushNote: 'Отправляет уведомления в этом браузере через push-сервис, когда не открыто ни одного окна DSH. Требуются HTTPS и поддержка push браузером; при выключенных уведомлениях на рабочем столе push приостанавливается. Чтобы ответить на запрос подтверждения, откройте DSH.',
+        pushUnsupported: 'Этот браузер или страница не поддерживают фоновый push. Нужны HTTPS и поддержка push.',
+        pushFailed: 'Не удалось включить фоновый push. Попробуйте снова.',
+        pushHostUnavailable: 'Фоновый push недоступен на этом DSH Host. Убедитесь, что плагин установлен со своими зависимостями и Host запущен, затем перезагрузите его.',
+        pushStatusOn: 'Фоновый push: включён для этого браузера',
+        pushStatusMuted: 'Фоновый push: приостановлен — уведомления на рабочем столе выключены',
+        pushStatusBlocked: 'Фоновый push: приостановлен — уведомления для этого сайта заблокированы',
+        testPush: 'Отправить тестовый push',
+        pushTestHint: 'Тестовый push появится, даже если эта вкладка открыта.',
+        pushSent: 'Тестовый push отправлен. Если он не появился, проверьте разрешения на уведомления для этого сайта.',
+        pushTestFailed: 'Не удалось отправить тестовый push. Если ошибка повторяется, выключите и снова включите фоновый push.',
+        pushTestUnknown: 'Этот браузер не зарегистрирован для фонового push. Выключите и снова включите его, затем повторите тест.',
       },
     }
 
@@ -280,6 +322,7 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
         longRunningMinutes: typeof value.longRunningMinutes === 'number' && Number.isFinite(value.longRunningMinutes)
           ? Math.min(1440, Math.max(0, Math.round(value.longRunningMinutes)))
           : 10,
+        pushEnabled: value.pushEnabled === true,
       }
     }
 
@@ -470,6 +513,41 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
         const workspace = ctx.get('uiWorkspace')
         if (workspace && typeof workspace.openSession === 'function') workspace.openSession(sessionId)
       } catch (_error) { /* navigation unavailable */ }
+    }
+
+    function openSessionFromPush(ctx) {
+      let sessionId
+      try {
+        const url = new URL(window.location.href)
+        sessionId = url.searchParams.get('dsh-notifications-session')
+        if (sessionId === null || sessionId === '') return
+        url.searchParams.delete('dsh-notifications-session')
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+      } catch (_error) {
+        return
+      }
+      let attempts = 0
+      let disposed = false
+      let timer
+      const attempt = () => {
+        if (disposed) return
+        try {
+          const workspace = ctx.get('uiWorkspace')
+          if (workspace && typeof workspace.openSession === 'function') {
+            workspace.openSession(sessionId)
+            return
+          }
+        } catch (_error) { /* workspace not ready */ }
+        attempts += 1
+        if (attempts < 80) timer = window.setTimeout(attempt, 250)
+      }
+      ctx.effect(() => {
+        attempt()
+        return () => {
+          disposed = true
+          if (timer !== undefined) window.clearTimeout(timer)
+        }
+      }, 'dsh-notifications: open session from push')
     }
 
     /**
@@ -1029,6 +1107,257 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
       }, 'dsh-notifications: jobs')
     }
 
+    // ---- background Web Push (closed DSH tab) ------------------------------
+    let pushSubscription = null
+
+    function pushSupported() {
+      return typeof window !== 'undefined'
+        && typeof navigator !== 'undefined'
+        && 'serviceWorker' in navigator
+        && 'PushManager' in window
+        && 'Notification' in window
+        && typeof ServiceWorkerRegistration !== 'undefined'
+        && typeof ServiceWorkerRegistration.prototype.showNotification === 'function'
+        && (typeof window.isSecureContext !== 'boolean' || window.isSecureContext)
+    }
+
+    function urlBase64ToUint8Array(value) {
+      const padding = '='.repeat((4 - value.length % 4) % 4)
+      const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
+      const raw = atob(base64)
+      const output = new Uint8Array(raw.length)
+      for (let index = 0; index < raw.length; index += 1) output[index] = raw.charCodeAt(index)
+      return output
+    }
+
+    async function pushRequest(path, init) {
+      const response = await fetch(path, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        ...(init || {}),
+      })
+      if (!response.ok) {
+        let detail = ''
+        try { detail = await response.text() } catch (_error) { /* no body */ }
+        const error = new Error('push request failed: ' + String(response.status) + (detail ? ' ' + detail.slice(0, 200) : ''))
+        error.status = response.status
+        throw error
+      }
+      return response.json().catch(() => ({}))
+    }
+
+    async function fetchPushConfig() {
+      try {
+        const config = await pushRequest('api/dsh-notifications/push.config', { method: 'GET' })
+        if (!config || typeof config.publicKey !== 'string' || config.publicKey === '') {
+          throw new Error('push config unavailable')
+        }
+        return config.publicKey
+      } catch (error) {
+        if (error && typeof error === 'object' && error.code === undefined) error.code = 'host-unavailable'
+        throw error
+      }
+    }
+
+    function pushLocale(ctx) {
+      try { return ctx.locale.getLocale().active } catch (_error) { return 'en' }
+    }
+
+    function pushTimeZone() {
+      try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (_error) { return '' }
+    }
+
+    function pushPrefs(ctx, pushEnabledOverride) {
+      return {
+        master: storageGet(),
+        pushEnabled: pushEnabledOverride === undefined ? currentConfig.pushEnabled : pushEnabledOverride,
+        categories: currentConfig.categories,
+        quietEnabled: currentConfig.quietEnabled,
+        quietStart: currentConfig.quietStart,
+        quietEnd: currentConfig.quietEnd,
+        longRunningMinutes: currentConfig.longRunningMinutes,
+        sound: currentConfig.sound,
+        locale: pushLocale(ctx),
+        timeZone: pushTimeZone(),
+      }
+    }
+
+    function askNotificationPermission() {
+      if (permission() === 'granted') return Promise.resolve('granted')
+      if (!pageNotificationSupported() || typeof window.Notification.requestPermission !== 'function') {
+        return Promise.resolve('denied')
+      }
+      return new Promise((resolve) => {
+        let settled = false
+        const done = (result) => {
+          if (settled) return
+          settled = true
+          resolve(result)
+        }
+        try {
+          const request = window.Notification.requestPermission(done)
+          if (request && typeof request.then === 'function') request.then(done, () => { done(permission()) })
+        } catch (_error) {
+          done('denied')
+        }
+      })
+    }
+
+    async function currentPushSubscription() {
+      if (!pushSupported()) return null
+      const registration = await ensureServiceWorker()
+      if (!registration || !registration.pushManager) return null
+      return registration.pushManager.getSubscription()
+    }
+
+    async function ensurePushSubscription() {
+      if (!pushSupported()) {
+        const error = new Error('push unsupported')
+        error.code = 'unsupported'
+        throw error
+      }
+      const registration = await ensureServiceWorker()
+      if (!registration || !registration.pushManager) {
+        const error = new Error('push unsupported')
+        error.code = 'unsupported'
+        throw error
+      }
+      const existing = await registration.pushManager.getSubscription()
+      if (existing) return existing
+      const publicKey = await fetchPushConfig()
+      return registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      })
+    }
+
+    async function registerPushSubscription(ctx, subscription, pushEnabledOverride) {
+      try {
+        await pushRequest('api/dsh-notifications/push.subscribe', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            subscription: subscription.toJSON(),
+            prefs: pushPrefs(ctx, pushEnabledOverride),
+          }),
+        })
+      } catch (error) {
+        if (error && typeof error === 'object' && error.code === undefined) {
+          error.code = error.status === 404 ? 'host-unavailable' : 'subscribe-failed'
+        }
+        throw error
+      }
+    }
+
+    async function dropPushSubscription(ctx, subscription) {
+      try {
+        await pushRequest('api/dsh-notifications/push.unsubscribe', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        })
+      } catch (_error) { /* Host already forgot it */ }
+      try { await subscription.unsubscribe() } catch (_error) { /* browser already removed it */ }
+    }
+
+    async function enablePush(ctx) {
+      if (!pushSupported()) {
+        const error = new Error('push unsupported')
+        error.code = 'unsupported'
+        throw error
+      }
+      if (await askNotificationPermission() !== 'granted') {
+        const error = new Error('notification permission denied')
+        error.code = 'permission'
+        throw error
+      }
+      let subscription
+      try {
+        subscription = await ensurePushSubscription()
+      } catch (error) {
+        if (error && typeof error === 'object' && error.code === undefined) error.code = 'subscribe-failed'
+        throw error
+      }
+      pushSubscription = subscription
+      await registerPushSubscription(ctx, subscription, true)
+    }
+
+    async function disablePush(ctx) {
+      const subscription = await currentPushSubscription() || pushSubscription
+      pushSubscription = null
+      if (subscription) await dropPushSubscription(ctx, subscription)
+    }
+
+    async function syncPush(ctx) {
+      if (!pushSupported()) return
+      const current = await currentPushSubscription()
+      if (!currentConfig.pushEnabled) {
+        const subscription = current || pushSubscription
+        if (subscription) await dropPushSubscription(ctx, subscription)
+        pushSubscription = null
+        return
+      }
+      if (permission() !== 'granted') return
+      let subscription = current
+      if (!subscription) {
+        try { subscription = await ensurePushSubscription() } catch (_error) { return }
+      }
+      pushSubscription = subscription
+      try { await registerPushSubscription(ctx, subscription) } catch (_error) { /* Host push is not active */ }
+    }
+
+    async function requestTestPush(ctx) {
+      if (!pushSupported()) {
+        const error = new Error('push unsupported')
+        error.code = 'unsupported'
+        throw error
+      }
+      const subscription = await currentPushSubscription() || pushSubscription
+      if (!subscription) {
+        const error = new Error('no push subscription')
+        error.code = 'no-subscription'
+        throw error
+      }
+      await pushRequest('api/dsh-notifications/push.test', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+      })
+    }
+
+    function startPushSync(ctx) {
+      if (!pushSupported()) return
+      ctx.effect(() => {
+        let disposed = false
+        let timer
+        const schedule = () => {
+          if (disposed) return
+          if (timer !== undefined) window.clearTimeout(timer)
+          timer = window.setTimeout(() => {
+            timer = undefined
+            if (!disposed) void syncPush(ctx).catch(() => {})
+          }, 250)
+        }
+        const offConfig = subscribeConfig(schedule)
+        let offLocale
+        try {
+          if (ctx.locale && typeof ctx.locale.subscribe === 'function') offLocale = ctx.locale.subscribe(schedule)
+        } catch (_error) { /* locale notifications unavailable */ }
+        const reschedule = () => schedule()
+        window.addEventListener('focus', reschedule)
+        document.addEventListener('visibilitychange', reschedule)
+        schedule()
+        return () => {
+          disposed = true
+          offConfig()
+          window.removeEventListener('focus', reschedule)
+          document.removeEventListener('visibilitychange', reschedule)
+          if (timer !== undefined) window.clearTimeout(timer)
+          if (typeof offLocale === 'function') offLocale()
+        }
+      }, 'dsh-notifications: background push sync')
+    }
+
     // ---- service worker + clicks ------------------------------------------
     function startServiceWorker(ctx) {
       if (!serviceWorkerSupported()) return
@@ -1099,7 +1428,9 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
       }, 'dsh-notifications: cross-tab config')
 
       startServiceWorker(ctx)
+      startPushSync(ctx)
       listenForServiceWorkerMessages(ctx)
+      openSessionFromPush(ctx)
 
       function NotificationsRow(props) {
         const t = props.t || bound
@@ -1109,6 +1440,10 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
         const [expanded, setExpanded] = React.useState(false)
         const [config, setConfig] = React.useState(getConfig)
         const [testing, setTesting] = React.useState(false)
+        const [pushBusy, setPushBusy] = React.useState(false)
+        const [pushError, setPushError] = React.useState('')
+        const [pushSuccess, setPushSuccess] = React.useState('')
+        const [pushHost, setPushHost] = React.useState('unknown')
         const uid = String(useId()).replace(/[^a-zA-Z0-9_-]/g, '') || 'dsh'
         const detailsId = 'dshn-details-' + uid
 
@@ -1130,6 +1465,17 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
           }
         }, [])
 
+        React.useEffect(() => {
+          if (!expanded || !pushSupported()) return undefined
+          let cancelled = false
+          void fetchPushConfig().then(() => {
+            if (!cancelled) setPushHost('ready')
+          }, () => {
+            if (!cancelled) setPushHost('unavailable')
+          })
+          return () => { cancelled = true }
+        }, [expanded])
+
         const changeConfig = (mutator) => {
           updateConfig(mutator(getConfig()))
         }
@@ -1138,6 +1484,7 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
           if (busy) return
           if (state === 'on') {
             storageSet(false)
+            notifyConfigChanged()
             closeAllLive()
             setFailure('')
             setState(readRowState())
@@ -1150,6 +1497,7 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
           if (state === 'blocked') {
             if (permission() === 'granted') {
               storageSet(true)
+              notifyConfigChanged()
               setFailure('')
               setState(readRowState())
               return
@@ -1159,6 +1507,7 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
           }
           if (permission() === 'granted') {
             storageSet(true)
+            notifyConfigChanged()
             setFailure('')
             setState(readRowState())
             return
@@ -1174,6 +1523,7 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
             setBusy(false)
             if (result === 'granted') {
               storageSet(true)
+              notifyConfigChanged()
               setFailure('')
             } else {
               setFailure(t(result === 'denied' ? 'blocked' : 'notGranted'))
@@ -1217,7 +1567,59 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
             })
         }
 
+        const pushFailure = (error) => {
+          if (error && error.code === 'host-unavailable') setPushHost('unavailable')
+          if (error && error.code === 'permission') {
+            return permission() === 'denied' ? t('blocked') : t('notGranted')
+          }
+          if (error && error.code === 'unsupported') return t('pushUnsupported')
+          if (error && error.code === 'host-unavailable') return t('pushHostUnavailable')
+          return t('pushFailed')
+        }
+
+        const togglePush = () => {
+          if (pushBusy) return
+          if (!pushSupported()) {
+            setPushError(t('pushUnsupported'))
+            return
+          }
+          setPushBusy(true)
+          setPushError('')
+          setPushSuccess('')
+          void (async () => {
+            try {
+              if (getConfig().pushEnabled) {
+                await disablePush(ctx)
+                changeConfig((current) => ({ ...current, pushEnabled: false }))
+              } else {
+                await enablePush(ctx)
+                changeConfig((current) => ({ ...current, pushEnabled: true }))
+              }
+            } catch (error) {
+              setPushError(pushFailure(error))
+            } finally {
+              setPushBusy(false)
+            }
+          })()
+        }
+
+        const testPush = () => {
+          if (pushBusy) return
+          setPushBusy(true)
+          setPushError('')
+          setPushSuccess('')
+          void requestTestPush(ctx).then(() => {
+            setPushBusy(false)
+            setPushSuccess(t('pushSent'))
+          }, (error) => {
+            setPushBusy(false)
+            const notRegistered = error && (error.code === 'no-subscription' || error.status === 404)
+            setPushError(t(notRegistered ? 'pushTestUnknown' : 'pushTestFailed'))
+          })
+        }
+
         const on = state === 'on'
+        const pushAvailable = pushSupported()
         const showSettings = state !== 'unsupported'
         const quietValid = config.quietStart !== config.quietEnd
         const hint = state === 'blocked'
@@ -1227,13 +1629,33 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
         const quietLine = config.quietEnabled && quietValid
           ? h('div', { className: 'dshn-note' }, t('quietActive', { start: config.quietStart, end: config.quietEnd }))
           : null
+        const pushNoteId = 'dshn-push-note-' + uid
+        const pushErrorId = 'dshn-push-error-' + uid
+        const pushSuccessId = 'dshn-push-success-' + uid
+        const pushCanEnable = pushAvailable && on && pushHost !== 'unavailable'
+        const pushDisabled = pushBusy || (!config.pushEnabled && !pushCanEnable)
+        const pushDescribedBy = pushNoteId + (pushError ? ' ' + pushErrorId : '') + (pushSuccess ? ' ' + pushSuccessId : '')
+        const pushStatusLine = config.pushEnabled && pushAvailable
+          ? h('div', { className: 'dshn-note' }, pushHost === 'unavailable'
+            ? t('pushHostUnavailable')
+            : state === 'blocked'
+              ? t('pushStatusBlocked')
+              : !on
+                ? t('pushStatusMuted')
+                : t('pushStatusOn'))
+          : null
+        const pushNote = !pushAvailable
+          ? t('pushUnsupported')
+          : pushHost === 'unavailable' ? t('pushHostUnavailable') : t('pushNote')
 
-        const switchButton = (checked, onClick, ariaLabel) => h('button', {
+        const switchButton = (checked, onClick, ariaLabel, disabled = false, describedByValue) => h('button', {
           type: 'button',
           role: 'switch',
           className: 'dshn-switch',
           'aria-checked': checked,
           'aria-label': ariaLabel,
+          'aria-describedby': describedByValue,
+          disabled: disabled === true,
           onClick,
         }, h('span', { className: 'dshn-thumb', 'aria-hidden': 'true' }))
 
@@ -1323,6 +1745,35 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
               ? h('div', { className: 'dshn-hint', role: 'alert' }, t('quietInvalid'))
               : null,
             h('div', { className: 'dshn-note' }, t('deliveryNote')),
+            h('div', { className: 'dshn-group-label' }, t('pushGroup')),
+            h('div', { className: 'dshn-control-row' },
+              h('span', { className: 'dshn-option-label' }, t('pushTitle')),
+              switchButton(
+                config.pushEnabled === true,
+                togglePush,
+                t('pushTitle'),
+                pushDisabled,
+                pushDescribedBy,
+              ),
+            ),
+            h('div', { className: 'dshn-note', id: pushNoteId }, pushNote),
+            on && config.pushEnabled && pushAvailable && pushHost !== 'unavailable'
+              ? h('button', {
+                type: 'button',
+                className: 'dshn-test',
+                disabled: pushBusy,
+                onClick: testPush,
+              }, t('testPush'))
+              : null,
+            on && config.pushEnabled && pushAvailable && pushHost !== 'unavailable'
+              ? h('div', { className: 'dshn-note' }, t('pushTestHint'))
+              : null,
+            pushSuccess
+              ? h('div', { className: 'dshn-note', id: pushSuccessId, role: 'status' }, pushSuccess)
+              : null,
+            pushError
+              ? h('div', { className: 'dshn-hint', id: pushErrorId, role: 'alert' }, pushError)
+              : null,
           )
           : null
 
@@ -1332,6 +1783,7 @@ body[data-ds-dark-theme] .dshn-time, body[data-ds-dark-theme] .dshn-number { col
               h('div', { className: 'dshn-title' }, t('title')),
               h('div', { className: 'dshn-desc', id: 'dshn-desc-' + uid }, t('description')),
               quietLine,
+              pushStatusLine,
               hint ? h('div', { className: 'dshn-hint', id: 'dshn-hint-' + uid, role: 'alert' }, hint) : null,
               h('div', { className: 'dshn-actions' },
                 on ? h('button', {

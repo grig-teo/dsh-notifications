@@ -1,9 +1,9 @@
 {
   "name": "@local/dsh-notifications",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "Browser desktop notifications when a DSH session finishes or waits for input.",
+  "description": "Browser notifications and background Web Push when DSH sessions finish, wait for input, or hit errors.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -12,6 +12,7 @@
   },
   "files": [
     "index.js",
+    "push.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
@@ -26,5 +27,8 @@
       "platform": "web",
       "immediately": true
     }
+  },
+  "dependencies": {
+    "web-push": "^4.0.0"
   }
 }

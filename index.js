@@ -1,3 +1,5 @@
+import { setupPush } from './push.js'
+
 /**
  * Host half of the notifications bundle.
  *
@@ -24,9 +26,68 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim())
 })
 
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let payload = {}
+    try {
+      const parsed = event.data ? event.data.json() : {}
+      payload = parsed && typeof parsed === 'object' ? parsed : {}
+    } catch (_error) { /* malformed payload */ }
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    if (windows.length > 0 && payload.force !== true) return
+    const title = typeof payload.title === 'string' && payload.title !== '' ? payload.title : 'DSH'
+    const options = {
+      body: typeof payload.body === 'string' ? payload.body : '',
+      data: payload.data && typeof payload.data === 'object' ? payload.data : {},
+      requireInteraction: payload.requireInteraction === true,
+      silent: payload.silent === true,
+    }
+    if (typeof payload.tag === 'string' && payload.tag !== '') options.tag = payload.tag
+    try { await self.registration.showNotification(title, options) } catch (_error) { /* unsupported options */ }
+  })())
+})
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    const oldEndpoint = event.oldSubscription && event.oldSubscription.endpoint
+    if (typeof oldEndpoint !== 'string' || oldEndpoint === '') return
+    try {
+      let subscription = event.newSubscription
+      if (!subscription) {
+        const configResponse = await fetch('/api/dsh-notifications/push.config', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+        })
+        if (!configResponse.ok) return
+        const config = await configResponse.json()
+        if (!config || typeof config.publicKey !== 'string' || config.publicKey === '') return
+        const padding = '='.repeat((4 - config.publicKey.length % 4) % 4)
+        const base64 = (config.publicKey + padding).replace(/-/g, '+').replace(/_/g, '/')
+        const raw = atob(base64)
+        const applicationServerKey = new Uint8Array(raw.length)
+        for (let index = 0; index < raw.length; index += 1) applicationServerKey[index] = raw.charCodeAt(index)
+        subscription = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey,
+        })
+      }
+      if (!subscription) return
+      await fetch('/api/dsh-notifications/push.renew', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ oldEndpoint, subscription: subscription.toJSON() }),
+      })
+    } catch (_error) { /* the page refreshes the subscription when it opens */ }
+  })())
+})
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const data = event.notification.data || {}
+  const target = data.sessionId === undefined || data.sessionId === null || data.sessionId === ''
+    ? '/'
+    : '/?dsh-notifications-session=' + encodeURIComponent(String(data.sessionId))
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     if (event.action && data.requestKey !== undefined) {
@@ -35,7 +96,7 @@ self.addEventListener('notificationclick', (event) => {
         try { client.postMessage({ type: 'dsh-notifications:action', sessionId: data.sessionId, requestKey: data.requestKey, action: event.action }) } catch (_error) { /* client gone */ }
         return
       }
-      try { await self.clients.openWindow('/') } catch (_error) { /* open refused */ }
+      try { await self.clients.openWindow(target) } catch (_error) { /* open refused */ }
       return
     }
     for (const client of windows) {
@@ -43,7 +104,7 @@ self.addEventListener('notificationclick', (event) => {
       try { client.postMessage({ type: 'dsh-notifications:open', sessionId: data.sessionId }) } catch (_error) { /* client gone */ }
       return
     }
-    try { await self.clients.openWindow('/') } catch (_error) { /* open refused */ }
+    try { await self.clients.openWindow(target) } catch (_error) { /* open refused */ }
   })())
 })
 `
@@ -187,5 +248,12 @@ export async function apply(ctx) {
     }),
   }), 'dsh-notifications: service worker route')
   registerPluginEvents(ctx)
-  await ctx.sessionProjections.register(summaryProjection)
+  const summaryHandle = await ctx.sessionProjections.register(summaryProjection)
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['credentials', 'connection', 'sessions', 'sessionTitle', 'agents'], (scope) => {
+      void setupPush(scope, summaryHandle).catch((error) => {
+        console.warn('[dsh-notifications] background push setup failed', error)
+      })
+    })
+  }
 }
